@@ -83,7 +83,8 @@ def is_reapretty_zip(entry: dict | None) -> bool:
 
 def has_published_version(page: dict, tag: str, files_by_id: dict[str, dict]) -> tuple[bool, list[str]]:
     """Return (already_published, embedded_names) for ReaPrettyBrowser tag."""
-    expected_name, _ = expected_asset(tag)
+    filename, display_name = expected_asset(tag)
+    published = False
     embedded_names: list[str] = []
     for node in (page.get("description") or {}).get("content") or []:
         if node.get("type") != "fileEmbed":
@@ -91,8 +92,12 @@ def has_published_version(page: dict, tag: str, files_by_id: dict[str, dict]) ->
         fid = str((node.get("attrs") or {}).get("id") or "")
         entry = files_by_id.get(fid)
         if entry:
-            embedded_names.append(file_tail(entry))
-    return expected_name in embedded_names, embedded_names
+            # Gumroad can return only the display name supplied via --file-name.
+            tail = file_tail(entry)
+            embedded_names.append(tail)
+            if tail in (filename, display_name) or entry.get("name") in (filename, display_name):
+                published = True
+    return published, embedded_names
 
 
 def write_github_output(key: str, value: str) -> None:
@@ -292,10 +297,14 @@ def main(argv: list[str]) -> int:
     verified_pages = parse_json_output(verified_raw, "gumroad products content get (verify)")
     if not isinstance(verified_pages, list):
         raise RuntimeError("Unexpected response from post-set verification")
-    ok, final_names = has_published_version(
-        find_target_page(verified_pages, args.page_id), tag, after_files_by_id
-    )
-    if not ok:
+    verified_page = find_target_page(verified_pages, args.page_id)
+    ok, final_names = has_published_version(verified_page, tag, after_files_by_id)
+    embedded_ids = [
+        str((node.get("attrs") or {}).get("id"))
+        for node in (verified_page.get("description") or {}).get("content") or []
+        if node.get("type") == "fileEmbed"
+    ]
+    if not ok or embedded_ids != [new_file_id]:
         raise RuntimeError(f"Verification failed after content set: embeds={final_names}")
 
     print(f"Published ReaPrettyBrowser {tag} to Gumroad: {final_names}")
