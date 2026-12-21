@@ -1,5 +1,5 @@
 -- @description ReaPrettyBrowser - Visual Plugin Browser for REAPER (ReaImGui)
--- @version 2.0.0
+-- @version 2.1.0
 -- @author Ilya Orange
 -- @about
 --   Modern Visual Plugin Browser for REAPER powered by ReaImGui. Features responsive
@@ -52,11 +52,46 @@ local app_state = {
   vendor_list = { "All Vendors" },
 }
 
+-- Settings may come from another computer (e.g. a macOS path on Windows):
+-- drop paths that cannot exist on this OS instead of scanning/writing to them.
+local function path_matches_this_os(path)
+  if not path or path == "" then return true end
+  if reaper.GetOS():sub(1, 3) == "Win" then
+    return path:match("^%a:[/\\]") ~= nil or path:match("^\\\\") ~= nil or path:match("^//") ~= nil
+  end
+  return path:sub(1, 1) == "/"
+end
+
+if not path_matches_this_os(app_state.custom_snapshot_path) then
+  app_state.custom_snapshot_path = ""
+  Config.save_custom_snapshot_path("")
+end
+
+local _, _, section, command = reaper.get_action_context()
+if command and command > 0 then
+  reaper.SetToggleCommandState(section, command, 1)
+end
+reaper.atexit(function()
+  if command and command > 0 then reaper.SetToggleCommandState(section, command, 0) end
+  UIViews.cancel_capture(app_state)
+end)
+
 -- Initial Plugin Database Scan
 app_state.plugins, app_state.snapshot_dirs, app_state.vendor_list = PluginScanner.scan_all_plugins(app_state.custom_snapshot_path)
 
+-- The saved vendor filter may not exist on this machine
+local vendor_exists = false
+for _, vendor in ipairs(app_state.vendor_list) do
+  if vendor == app_state.selected_vendor then vendor_exists = true break end
+end
+if not vendor_exists then
+  app_state.selected_vendor = "All Vendors"
+  Config.save_filters(app_state)
+end
+
 -- Main Event & Render Loop
 local function loop()
+  UIViews.update(app_state)
   UITheme.push_theme(ctx)
 
   -- Standard window size and docking support

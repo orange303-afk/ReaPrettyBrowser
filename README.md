@@ -12,12 +12,13 @@
 
 - **Responsive Single-Column Grid**: Auto-scaling cards that fill 100% of docker width as you resize REAPER panels.
 - **Multi-Category Assignment Submenu**: Assign multiple categories to plugins with instant `✓` checkboxes and 1-click toggling.
-- **Targeted Plugin GUI Screenshot**: Right-click -> `Screenshot open plugin GUI...` captures ONLY the plugin interface window without REAPER background.
+- **One-click thumbnails**. Click the camera on a card to capture the editor and assign its PNG. The browser prefers floating editors, then selected tracks, and offers a choice for ties. If the FX is absent, it loads a temporary instance on a hidden track with master send disabled. This can mark the project as modified and add undo entries.
 - **Paste Clipboard Thumbnail**: Right-click -> `Paste thumbnail from clipboard` converts any copied image into a plugin card preview.
 - **Smart Instrument Placement**: Instrument VSTis are automatically instantiated in Slot 0 (first insert slot) on selected or newly created MIDI tracks.
 - **Custom Folder Browser & Settings Backup**: Browse for snapshot folders, and export/import all browser settings via `Settings...`.
 - **Lazy Texture Loading & Caching**: Efficient texture rendering prevents freeze or lag on large plugin collections.
 - **Real-time Search & Filters**: Search by plugin name, vendor, or format instantly (`All`, `Favorites`, `VST3`, `VST`, `AU`, `CLAP`).
+- **One-Click Rescan**: Reload the plugin list, formats, snapshots and user overrides after installing or removing plugins.
 - **Drag & Drop to Tracks**: Drag single or multiple selected plugins directly onto tracks or empty arrange space to create pre-configured tracks.
 - **Cross-Platform**: 100% native support for **macOS & Windows**.
 
@@ -27,13 +28,14 @@
 
 - **Cockos REAPER** v6.0 or higher.
 - **ReaImGui extension** (Install via ReaPack: `Extensions -> ReaPack -> Browse packages -> search 'ReaImGui'`).
+- **Python 3** for web thumbnail search and macOS screenshots. On macOS, install js_ReaScriptAPI and allow Screen Recording for REAPER. Windows capture uses PowerShell.
 
 ---
 
 ## Installation & Setup
 
 1. **Unzip Archive**:
-   Extract `ReaPrettyBrowser_v1.0.zip`.
+   Download and extract [ReaPrettyBrowser_v2.1.0.zip](https://github.com/orange303-afk/ReaPrettyBrowser/releases/download/v2.1.0/ReaPrettyBrowser_v2.1.0.zip). Keep `ReaPrettyBrowser.lua` and the entire `modules/` folder together. When upgrading, replace both and restart the script.
 
 2. **Copy Included Snapshots (Optional)**:
    Copy the contents of the included `Thumbnails/` folder to:
@@ -51,17 +53,20 @@
 
 ## Included Package Structure
 
-- [`ReaPrettyBrowser.lua`](file:///Users/ilyaorange/Documents/ReaPrettyBrowser/ReaPrettyBrowser.lua): Main script & ReaImGui event loop.
-- `Thumbnails/`: 794 pre-made high-resolution plugin GUI snapshots.
+- [`ReaPrettyBrowser.lua`](ReaPrettyBrowser.lua): Main script & ReaImGui event loop.
+- `Thumbnails/`: 802 pre-made high-resolution plugin GUI snapshots.
 - `modules/`:
+  - `fx_actions.lua` handles track insertion, drop targets and temporary FX instances.
   - `plugin_scanner.lua`: REAPER INI database parser & snapshot scanner.
   - `ui_views.lua`: Main responsive UI layout, context submenus, and dialogs.
   - `ui_theme.lua`: HSL dark palette & format badge colors.
-  - `texture_manager.lua`: Lazy texture loader & LRU cache.
+  - `texture_manager.lua`: Loads visible previews on demand and caches image handles.
   - `config.lua`: ExtState storage, category management, export & import settings.
-  - `capture_plugin_gui.py`: Win32 / macOS window rectangle screenshot engine.
-  - `save_clipboard_image.py`: Win32 / macOS clipboard image extractor.
-  - `download_google_thumbnail.py`: Automatic web/Google image search & thumbnail retriever.
+  - `capture_plugin_gui.py`: macOS window rectangle screenshot engine.
+  - `capture_plugin_window.ps1`: Windows plugin-window screenshot engine.
+  - `save_clipboard_image.py`: macOS clipboard image extractor.
+  - `save_clipboard_image.ps1`: Windows clipboard image extractor.
+  - `download_google_thumbnail.py`: background web/Google image search & thumbnail retriever.
 
 ---
 

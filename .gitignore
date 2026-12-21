@@ -13,3 +13,7 @@ Thumbs.db
 
 # Release archives
 *.zip
+
+# Python bytecode
+__pycache__/
+*.pyc

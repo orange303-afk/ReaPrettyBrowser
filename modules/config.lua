@@ -264,7 +264,7 @@ function Config.export_all_settings(file_path)
 
   local keys = {
     "favorites", "hidden_plugins", "custom_categories", "removed_categories",
-    "user_categories", "custom_thumbnails", "custom_snapshot_path", "dock_id",
+    "plugin_compat", "plugin_run_as", "user_categories", "custom_thumbnails", "custom_snapshot_path", "dock_id",
     "filter_active_category", "filter_selected_category", "filter_selected_vendor", "filter_search_query"
   }
 
@@ -299,8 +299,11 @@ end
 -- Plugin Run As execution mode (0=Default, 1=In-process, 2=Separate, 3=Dedicated)
 function Config.get_plugin_run_as(ident)
   local map_str = get_ext("plugin_run_as", "")
-  local val = map_str:match(ident .. "=(%d)")
-  return val and tonumber(val) or 0
+  for item in map_str:gmatch("[^;]+") do
+    local key, mode = item:match("^([^=]+)=(%d)$")
+    if key == ident then return tonumber(mode) end
+  end
+  return 0
 end
 
 function Config.save_plugin_run_as(ident, mode)
@@ -336,7 +339,7 @@ function Config.get_plugin_compat(ident)
   return res
 end
 
-function Config.toggle_plugin_compat(ident, flag_key)
+function Config.set_plugin_compat(ident, flag_key, enabled)
   local map_str = get_ext("plugin_compat", "")
   local map = {}
   for item in map_str:gmatch("[^;]+") do
@@ -348,7 +351,7 @@ function Config.toggle_plugin_compat(ident, flag_key)
   end
 
   if not map[ident] then map[ident] = {} end
-  map[ident][flag_key] = not map[ident][flag_key]
+  map[ident][flag_key] = enabled
 
   local list = {}
   for k, set in pairs(map) do

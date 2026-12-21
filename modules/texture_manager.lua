@@ -25,12 +25,26 @@ local function create_image_from_file(ctx, filepath)
     if ok and img then return img end
   end
 
+  -- Path-based loading can fail for images reached through junctions/symlinks
+  -- or unusual Unicode paths. Decode the same bytes from memory instead.
+  if reaper.APIExists("ImGui_CreateImageFromMem") then
+    local f = io.open(filepath, "rb")
+    if f then
+      local data = f:read("*a")
+      f:close()
+      if data and #data > 0 then
+        local ok, img = pcall(reaper.ImGui_CreateImageFromMem, data)
+        if ok and img then return img end
+      end
+    end
+  end
+
   return nil
 end
 
 -- Get cached texture or queue for background loading
 function TextureManager.get_texture(ctx, filepath)
-  if not filepath or not file_exists(filepath) then return nil end
+  if not filepath or filepath == "" then return nil end
 
   -- Return cached handle if available and valid
   if cache[filepath] ~= nil then
@@ -76,8 +90,8 @@ function TextureManager.update_loader(ctx)
   end
 end
 
-function TextureManager.clear_unused(ctx)
-  -- No-op to keep handles valid throughout window lifecycle
+function TextureManager.invalidate(filepath)
+  if filepath then cache[filepath] = nil end
 end
 
 function TextureManager.reset()
